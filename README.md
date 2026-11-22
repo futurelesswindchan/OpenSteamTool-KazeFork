@@ -92,7 +92,7 @@ The `extract_tickets` tool dumps the `AppTicket` and `ETicket` hex strings you n
 ### Stats and Achievements
 - Enable stats and achievements for unowned games.
 - Uses `setStat(appid, "steamid")` to configure which SteamID's achievement data to pull.
-- If no `setStat` is configured for an app, OpenSteamTool queries `https://stats.opensteamtool.com/{appid}` when `[stats] enable_api = true` (default).
+- If no `setStat` is configured for an app, OpenSteamTool queries `https://stats.opensteamtool.com/{appid}` when `[stats] enable_api = true`. KazeFork turns this off by default, because each query sends the AppID to a third-party service that is currently unavailable.
 - Priority: `setStat` > stats API when enabled and valid > hardcoded preset SteamID `76561198028121353`.
 
 ### Online Fix
@@ -152,7 +152,8 @@ timeout_recv_ms    = 10000
 [stats]
 # Query https://stats.opensteamtool.com/{appid} when no Lua setStat override exists.
 # Priority: setStat > stats API > hardcoded preset SteamID.
-enable_api = true
+# Off by default in KazeFork; set to true to opt in.
+enable_api = false
 
 # Additional Lua config directories (optional).
 # Files are loaded after the default <Steam>/config/lua folder.

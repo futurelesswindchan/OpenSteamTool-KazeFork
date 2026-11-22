@@ -60,7 +60,9 @@ timeout_recv_ms    = 10000
 # Automatically query https://stats.opensteamtool.com/{appid} for a recommended
 # SteamID when no Lua setStat(appid, "steamid") override exists.
 # Priority: setStat > stats API when enabled and valid > hardcoded preset SteamID.
-enable_api = true
+# Off by default in KazeFork: each query sends the AppID to a third-party
+# service that is currently unavailable. Set to true to opt in.
+enable_api = false
 
 # Additional Lua config directories (optional).
 # Files are loaded after the default <Steam>/config/lua folder.

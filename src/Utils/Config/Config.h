@@ -61,7 +61,10 @@ namespace Config {
     inline std::string remoteUrlTemplate;
 
     // [stats]
-    inline bool statsEnableApi = true;
+    // Off by default in KazeFork: each query sends the AppID to a third-party
+    // service (stats.opensteamtool.com) that is currently unavailable. Users
+    // can opt in with `[stats] enable_api = true`.
+    inline bool statsEnableApi = false;
 
     // [inject] - optional library injection into game processes.
     inline bool injectEnabled = false;

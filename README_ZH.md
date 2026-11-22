@@ -92,7 +92,7 @@
 ### 统计和成就
 - 为未拥有的游戏启用统计和成就
 - 使用 `setStat(appid, "steamid")` 配置拉取哪个 SteamID 的成就数据
-- 如果某个应用未配置 `setStat`，当 `[stats] enable_api = true`（默认）时，OpenSteamTool 查询 `https://stats.opensteamtool.com/{appid}`
+- 如果某个应用未配置 `setStat`，当 `[stats] enable_api = true` 时，OpenSteamTool 查询 `https://stats.opensteamtool.com/{appid}`。KazeFork 默认关闭此项，因为每次查询都会把 AppID 发给一个目前不可用的第三方服务
 - 优先级：`setStat` > stats API（启用且有效时）> 硬编码预设 SteamID `76561198028121353`
 
 ### 在线修复
@@ -153,7 +153,8 @@ timeout_recv_ms    = 10000
 [stats]
 # 当没有 Lua setStat 覆盖时查询 https://stats.opensteamtool.com/{appid}
 # 优先级：setStat > stats API > 硬编码预设 SteamID
-enable_api = true
+# KazeFork 默认关闭；需要时改为 true
+enable_api = false
 
 # 额外的 Lua 配置目录（可选）
 # 文件在默认 <Steam>/config/lua 文件夹之后加载

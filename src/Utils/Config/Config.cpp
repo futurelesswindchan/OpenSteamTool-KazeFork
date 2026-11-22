@@ -17,7 +17,7 @@ namespace {
         std::string logDir;
         std::vector<std::string> luaPaths;
         std::string remoteUrlTemplate;
-        bool statsEnableApi = true;
+        bool statsEnableApi = false; // opt-in; see Config.h
         InjectionSettings injection;
         CloudSettings cloud;
     };
