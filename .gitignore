@@ -9,6 +9,11 @@ build/
 *.sln.user
 .vs/
 
+# VS CMake integration output
+src/out/
+# VS CMake per-user settings (keep out of VCS unless shared intentionally)
+src/CMakeSettings.json
+
 # IDE
 *.idea/
 *.code-workspace/
