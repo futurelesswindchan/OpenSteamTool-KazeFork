@@ -40,7 +40,7 @@ namespace ManifestClient {
 
     struct Provider {
         std::string_view name;          // matches [manifest] url = "..."
-        const char*      urlTemplate;   // full literal with one %llu — for log & path
+        const char*      urlTemplate;   // full literal with one %llu — for log & path; nullptr = no request
         Parser           parse;
     };
 
@@ -49,12 +49,17 @@ namespace ManifestClient {
     }
 
     static constexpr Provider kProviders[] = {
+        // "none" sends no HTTP request: the Lua hooks still run first, then the
+        // lookup fails at once instead of waiting on a dead endpoint until the
+        // [manifest] timeouts expire. KazeFork default; manifests are expected
+        // in <Steam>/depotcache, where Steam does not ask for a request code.
+        Make("none",          nullptr,                                         nullptr),
         Make("opensteamtool", "https://manifest.opensteamtool.com/%llu",       ParsePlainUint),
         Make("wudrm",         "http://gmrc.wudrm.com/manifest/%llu",           ParsePlainUint),
         Make("steamrun",      "https://manifest.steam.run/api/manifest/%llu",  ParseSteamRunJson),
     };
 
-    static const Provider* g_active = &kProviders[0];   // opensteamtool
+    static const Provider* g_active = &kProviders[0];   // none
     static std::mutex      g_mutex;
 
     bool SetProvider(std::string_view name) {
@@ -82,6 +87,10 @@ namespace ManifestClient {
 
     static bool FetchActive(uint64_t gid, uint64_t* outCode) {
         const Provider& p = *g_active;
+        if (!p.urlTemplate) {
+            LOG_MANIFEST_INFO("Manifest provider none: no request sent gid={}", gid);
+            return false;
+        }
         const Config::ManifestTimeouts timeouts = Config::GetManifestTimeouts();
 
         char urlLog[256];
