@@ -22,8 +22,10 @@ if "%ARCH%"=="" set "ARCH=x64"
 if "%CONFIGS%"=="" set "CONFIGS=Release Debug"
 
 echo [INFO] Configuring with generator: %GENERATOR%
+set "IS_VS="
 echo "%GENERATOR%" | findstr /I /C:"Visual Studio" >nul
-if not errorlevel 1 (
+if not errorlevel 1 set "IS_VS=1"
+if defined IS_VS (
     cmake -S src -B build -G "%GENERATOR%" -A %ARCH%
 ) else (
     cmake -S src -B build -G "%GENERATOR%"
@@ -37,9 +39,17 @@ for %%C in (%CONFIGS%) do (
 
     REM extract_tickets is EXCLUDE_FROM_ALL, so build it explicitly. It lands in
     REM build\tools\%%C\ rather than the shipped output directory.
-    echo [INFO] Building tool extract_tickets for %%C
-    cmake --build build --config %%C --target extract_tickets
-    if errorlevel 1 goto :fail
+    REM Visual Studio generators put tools\ into its own OpenSteamToolTools.sln
+    REM because tools\CMakeLists.txt declares its own project, so the top-level
+    REM build cannot find the target and MSBuild fails with MSB1009. Skip it
+    REM there; Ninja builds and CI tools.yml still build it.
+    if defined IS_VS (
+        echo [INFO] Skipping tool extract_tickets for %%C: not reachable with "%GENERATOR%". Use Ninja to build it.
+    ) else (
+        echo [INFO] Building tool extract_tickets for %%C
+        cmake --build build --config %%C --target extract_tickets
+        if errorlevel 1 goto :fail
+    )
 )
 
 echo [OK] Build completed successfully.
