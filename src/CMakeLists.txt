@@ -85,6 +85,16 @@ add_custom_command(
     VERBATIM
 )
 
+# Sources are UTF-8 (box-drawing comments, em dashes in log strings). Without
+# /utf-8, MSVC decodes them with the system ANSI code page (e.g. cp936 on
+# Simplified Chinese Windows), which can swallow line breaks inside comments
+# and break the build (seen in Hooks_Manifest.cpp). Placed after the
+# dependency recipes so fetched deps keep their own flags; applies to
+# OSTPlatform and every target defined below.
+if(MSVC)
+    add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:/utf-8>")
+endif()
+
 # ---------------------------------------------------------------------------
 # OSTPlatform — internal static library that owns the OS-specific backends.
 # Its build is defined in its own module CMakeLists so this top-level file stays
