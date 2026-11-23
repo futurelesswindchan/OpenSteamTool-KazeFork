@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version (e.g. v1.0.0)"
+        description: "Release version, format kaze.N (e.g. kaze.1)"
         required: true
         default: ""
 
