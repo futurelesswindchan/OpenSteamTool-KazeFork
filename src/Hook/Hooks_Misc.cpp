@@ -3,6 +3,8 @@
 #include "Utils/HookSupport/VehCommon.h"
 #include "dllmain.h"
 
+#include <cstddef>
+
 namespace {
     // ── Resolve-only functions ─────────────────────────────────────
     RESOLVE_FUNC(CUtlBufferEnsureCapacity, void*, CUtlBuffer* pCUtlBuffer, uint32 newCapacity);
@@ -52,26 +54,42 @@ namespace {
         return oOptedInMask(pThis, appId);
     }
 
-    // ── CUser_BuildSpawnEnvBlock ─────────────────────────────────────────────
-    // pOverlayCGameID drives SteamOverlayGameId, which the in-game
-    // overlay reads for screenshot tags, community URLs, and asset
-    // selection.  pCGameID drives SteamGameId / SteamAppId; leave it
-    // at 480 so the in-game ownership bypass holds.
-    HOOK_FUNC(BuildSpawnEnvBlock, int64,
-              void* pThis, CGameID* pCGameID, void* a3, void* env,
-              CGameID* pOverlayCGameID, void* a6, int a7,
-              void* a8, void* a9, unsigned int a10, char a11)
+    // ── CUser_BuildSpawnEnvBlock (V2) ────────────────────────────────────────
+    // Since Steam 1794536281 the function takes 6 args instead of 11: the
+    // two CGameID* args were folded into one struct passed as arg2.
+    // Only the fields below were confirmed by decompilation; the struct is
+    // larger (Steam also reads +0x18, +0x20 and +0x21).
+    //
+    // overlayGameID drives SteamOverlayGameId, which the in-game overlay
+    // reads for screenshot tags, community URLs, and asset selection.
+    // gameID drives SteamGameId / SteamAppId; leave it at 480 so the
+    // in-game ownership bypass holds.
+    //
+    // Signature name carries a V2 suffix (D-15): a TOML entry for the old
+    // 11-arg prototype can never bind to this hook, and there is deliberately
+    // no fallback to the old name.
+    struct SpawnEnvGameIDs {
+        CGameID gameID;          // +0x00
+        uint8   _unk08[8];       // +0x08
+        CGameID overlayGameID;   // +0x10
+    };
+    static_assert(sizeof(CGameID) == 8, "CGameID must stay a packed 64-bit id");
+    static_assert(offsetof(SpawnEnvGameIDs, overlayGameID) == 0x10,
+                  "overlay GameID offset confirmed for Steam 1794536281");
+
+    // Steam's function returns void; int64 just forwards rax unchanged.
+    HOOK_FUNC(BuildSpawnEnvBlockV2, int64,
+              void* pThis, SpawnEnvGameIDs* pGameIDs, void* pEnvBuilder,
+              void* a4, char* pOut5, char* pOut6)
     {
-        if (g_OnlineFixRealAppId && pOverlayCGameID
-            && pOverlayCGameID->AppID(true) == kOnlineFixAppId) 
+        if (g_OnlineFixRealAppId && pGameIDs
+            && pGameIDs->overlayGameID.AppID(true) == kOnlineFixAppId)
         {
-            LOG_MISC_INFO("BuildSpawnEnvBlock: SetAppID in OverlayCGameID {} -> {}",
-                          pOverlayCGameID->AppID(true), g_OnlineFixRealAppId);
-            pOverlayCGameID->SetAppID(g_OnlineFixRealAppId);
+            LOG_MISC_INFO("BuildSpawnEnvBlockV2: SetAppID in OverlayCGameID {} -> {}",
+                          kOnlineFixAppId, g_OnlineFixRealAppId);
+            pGameIDs->overlayGameID.SetAppID(g_OnlineFixRealAppId);
         }
-        return oBuildSpawnEnvBlock(pThis, pCGameID, a3, env,
-                                    pOverlayCGameID, a6, a7,
-                                    a8, a9, a10, a11);
+        return oBuildSpawnEnvBlockV2(pThis, pGameIDs, pEnvBuilder, a4, pOut5, pOut6);
     }
 
     // CAppInfoCache::GetOrAddAppData
@@ -107,7 +125,7 @@ namespace Hooks_Misc {
         ARM_INT3_C(SpawnProcess, true, &OnSpawnProcessHit, nullptr);
 
         HOOK_BEGIN();
-        INSTALL_HOOK_C(BuildSpawnEnvBlock);
+        INSTALL_HOOK_C(BuildSpawnEnvBlockV2);
         INSTALL_HOOK_C(OptedInMask);
         // INSTALL_HOOK_C(GetOrAddAppData);
         HOOK_END();
@@ -115,7 +133,7 @@ namespace Hooks_Misc {
 
     void Uninstall() {
         UNHOOK_BEGIN();
-        UNINSTALL_HOOK(BuildSpawnEnvBlock);
+        UNINSTALL_HOOK(BuildSpawnEnvBlockV2);
         UNINSTALL_HOOK(OptedInMask);
         // UNINSTALL_HOOK(GetOrAddAppData);
         UNHOOK_END();
