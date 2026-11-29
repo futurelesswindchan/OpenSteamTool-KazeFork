@@ -197,17 +197,19 @@ The C++ runtime provides two Lua helpers:
 
 ### Steam version compatibility
 
-OpenSteamTool no longer ships byte-pattern signatures inside the DLL. Instead, on each launch it computes the SHA-256 of `steamclient64.dll` and `steamui.dll` on disk and looks up a matching pattern file from the upstream tracker at [`OpenSteam001/steam-monitor`](https://github.com/OpenSteam001/steam-monitor) (`pattern` branch).
+OpenSteamTool computes the SHA-256 of `steamclient64.dll` and `steamui.dll` on disk at launch. KazeFork publishes metadata for tested Steam builds in [`futurelesswindchan/OpenSteamTool-KazeFork-metadata`](https://github.com/futurelesswindchan/OpenSteamTool-KazeFork-metadata), on the `pattern` and `ipc` branches. Older builds can use the upstream [`OpenSteam001/steam-monitor`](https://github.com/OpenSteam001/steam-monitor) tracker.
 
 Lookup order (every launch):
 
 1. **Local cache** — `<Steam>\opensteamtool\<channel>\<component>\<sha256>.toml`. A nonempty, parseable TOML for the exact DLL SHA is used immediately; it does not wait for network access.
-2. **GitHub raw** — `https://raw.githubusercontent.com/OpenSteam001/steam-monitor/pattern/...`. With a cached file, checked in the background to refresh the cache for the next launch. Without a usable cache, checked synchronously.
-3. **jsDelivr CDN** — fallback if GitHub raw is unreachable (connection refused / timeout / 5xx).
+2. **KazeFork metadata** — GitHub raw first, then jsDelivr if the request fails (timeout, connection error, 5xx).
+3. **Upstream tracker** — GitHub raw first, then jsDelivr for older Steam builds absent from KazeFork metadata.
+
+Each source's mirrors serve the same content: HTTP 404 skips the remaining mirrors **of that source** and tries the next source. With a valid local cache, this lookup runs in the background; without one, Steam initialization waits for a valid file or for all sources to fail.
 
 Remote refreshes replace the cached file only if a nonempty, parseable TOML differs from it. A running Steam session keeps the signatures it loaded at startup; a corrected cache takes effect on the next launch. Without a usable cache, the initial download still blocks initialization until a matching file is fetched or all sources fail.
 
-An **HTTP 404** stops the mirror loop immediately because the mirrors serve the same content. With a cached file, Steam continues using it. Without one, a one-shot popup shows the unmatched DLL name, its SHA-256, the expected cache path and upstream URL. Only hooks tied to that DLL are disabled.
+An **HTTP 404** means that source has no file for this SHA. The lookup continues with the next source; if none has a valid file and no cache exists, a one-shot popup shows the unmatched DLL name, SHA-256 and cache path. Only hooks tied to that DLL are disabled.
 
 You can drop a pattern TOML into the cache directory manually; name it `<sha256>.toml`. It will be used on the next launch if it parses successfully.
 
@@ -215,14 +217,14 @@ You can drop a pattern TOML into the cache directory manually; name it `<sha256>
 
 #### Using a different mirror
 
-For most users, the built-in **GitHub -> jsDelivr** fallback is enough. To use a private mirror or intranet server, configure a full URL template. A custom mirror replaces the built-in remote sources; local cache fallback remains available.
+For most users, the built-in KazeFork and upstream sources are enough. To use a private mirror or intranet server, configure a full URL template. A custom mirror replaces all built-in remote sources; the local cache is still loaded first.
 
 The template must include `{channel}`, `{component}`, and `{sha256}`. Channels currently used are `pattern` and `ipc`.
 
 ```toml
 [remote]
 url_template = "https://your.server/{channel}/{component}/{sha256}.toml"
-# url_template = "https://fast.jsdelivr.net/gh/OpenSteam001/steam-monitor@{channel}/{component}/{sha256}.toml"
+# url_template = "https://raw.githubusercontent.com/futurelesswindchan/OpenSteamTool-KazeFork-metadata/{channel}/{component}/{sha256}.toml"
 ```
 
 ### Debug logging

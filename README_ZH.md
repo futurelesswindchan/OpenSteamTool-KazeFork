@@ -198,17 +198,19 @@ C++ 运行时提供两个 Lua 辅助函数：
 
 ### Steam 版本兼容性
 
-OpenSteamTool 不再在 DLL 中内置字节模式签名。相反，每次启动时它计算磁盘上 `steamclient64.dll` 和 `steamui.dll` 的 SHA-256，并从上游跟踪器 [`OpenSteam001/steam-monitor`](https://github.com/OpenSteam001/steam-monitor)（`pattern` 分支）查找匹配的模式文件
+OpenSteamTool 每次启动时计算磁盘上的 `steamclient64.dll` 与 `steamui.dll` 的 SHA-256。KazeFork 在 [`futurelesswindchan/OpenSteamTool-KazeFork-metadata`](https://github.com/futurelesswindchan/OpenSteamTool-KazeFork-metadata) 的 `pattern`、`ipc` 分支发布已测试的元数据；旧版 Steam 仍可从上游 [`OpenSteam001/steam-monitor`](https://github.com/OpenSteam001/steam-monitor) 获取。
 
 查找顺序（每次启动）：
 
 1. **本地缓存** — `<Steam>\opensteamtool\<channel>\<component>\<sha256>.toml`。当前 DLL 的 SHA 对应文件非空且 TOML 可解析时立即使用，不等待网络。
-2. **GitHub raw** — `https://raw.githubusercontent.com/OpenSteam001/steam-monitor/pattern/...`。有缓存时在后台检查更新，更新后的缓存下次启动生效；无可用缓存时同步请求。
-3. **jsDelivr CDN** — GitHub raw 不可达（连接拒绝、超时、5xx）时回退。
+2. **KazeFork 元数据仓库** — 先请求 GitHub raw；连接失败、超时或 5xx 时尝试 jsDelivr。
+3. **上游跟踪仓库** — KazeFork 仓库没有收录的旧版 Steam 签名，按同样的 raw → jsDelivr 顺序查找。
+
+同一来源的镜像内容相同：HTTP 404 只跳过**该来源**余下的镜像，继续查下一来源。有有效缓存时此过程在后台运行；无缓存时初始化需等待有效元数据或所有来源均失败。
 
 仅当远程返回非空、可解析且与缓存内容不同的 TOML 时才替换缓存。本次运行仍使用启动时加载的签名；修正后的签名下次启动才生效。没有可用缓存时，首次下载仍会等待远程请求完成。
 
-遇到 **HTTP 404** 就停止镜像循环，因为镜像提供同一份内容。有缓存时继续使用缓存；没有缓存时显示一次性弹窗，包含 DLL 名、SHA-256、缓存路径和上游 URL，仅停用依赖该 DLL 的钩子。
+**HTTP 404** 代表当前来源没有该 SHA 的文件，会继续查下一来源；全部来源都找不到且无缓存时，显示一次性弹窗，包含 DLL 名、SHA-256 和缓存路径，仅停用依赖该 DLL 的钩子。
 
 也可以手动把 `<sha256>.toml` 放进缓存目录；只要 TOML 可解析，下次启动就会使用。
 
@@ -216,14 +218,14 @@ OpenSteamTool 不再在 DLL 中内置字节模式签名。相反，每次启动�
 
 #### 使用不同的镜像
 
-对大多数用户来说，内置的 **GitHub -> jsDelivr** 回退已经足够。要使用私有镜像或内网服务器，配置完整的 URL 模板。自定义镜像替换内置远程源；本地缓存回退仍然可用
+默认的 KazeFork 与上游来源已覆盖大多数情况。如需使用私有镜像或内网服务器，可配置完整 URL 模板；自定义镜像替换全部内置远程源，本地缓存仍优先使用。
 
-模板必须包含 `{channel}`、`{component}` 和 `{sha256}`。当前使用的通道是 `pattern` 和 `ipc`
+模板必须包含 `{channel}`、`{component}` 和 `{sha256}`。当前通道为 `pattern` 与 `ipc`。
 
 ```toml
 [remote]
 url_template = "https://your.server/{channel}/{component}/{sha256}.toml"
-# url_template = "https://fast.jsdelivr.net/gh/OpenSteam001/steam-monitor@{channel}/{component}/{sha256}.toml"
+# url_template = "https://raw.githubusercontent.com/futurelesswindchan/OpenSteamTool-KazeFork-metadata/{channel}/{component}/{sha256}.toml"
 ```
 
 ### 调试日志

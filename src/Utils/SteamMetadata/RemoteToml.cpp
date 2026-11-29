@@ -22,12 +22,24 @@ namespace RemoteToml {
 namespace {
     namespace fs = std::filesystem;
 
-    constexpr const char* kGithubTemplate =
+    constexpr const char* kKazeGithubTemplate =
+        "https://raw.githubusercontent.com/futurelesswindchan/OpenSteamTool-KazeFork-metadata/"
+        "{channel}/{component}/{sha256}.toml";
+    constexpr const char* kKazeJsdelivrTemplate =
+        "https://cdn.jsdelivr.net/gh/futurelesswindchan/OpenSteamTool-KazeFork-metadata@"
+        "{channel}/{component}/{sha256}.toml";
+    constexpr const char* kUpstreamGithubTemplate =
         "https://raw.githubusercontent.com/OpenSteam001/steam-monitor/"
         "{channel}/{component}/{sha256}.toml";
-    constexpr const char* kJsdelivrTemplate =
+    constexpr const char* kUpstreamJsdelivrTemplate =
         "https://cdn.jsdelivr.net/gh/OpenSteam001/steam-monitor@"
         "{channel}/{component}/{sha256}.toml";
+
+    struct SourceUrl {
+        std::string urlTemplate;
+        // A 404 means only this source lacks the SHA; skip its other mirrors.
+        unsigned source;
+    };
 
     static bool HasPlaceholder(std::string_view text, std::string_view placeholder)
     {
@@ -59,18 +71,22 @@ namespace {
         return urlTemplate;
     }
 
-    static std::vector<std::string> BuildUrlTemplates()
+    static std::vector<SourceUrl> BuildUrlTemplates()
     {
         const std::string remoteUrlTemplate = Config::GetRemoteUrlTemplate();
-        if (remoteUrlTemplate.empty())
-            return { kGithubTemplate, kJsdelivrTemplate };
+        if (remoteUrlTemplate.empty()) {
+            return {
+                { kKazeGithubTemplate, 0 }, { kKazeJsdelivrTemplate, 0 },
+                { kUpstreamGithubTemplate, 1 }, { kUpstreamJsdelivrTemplate, 1 }
+            };
+        }
 
         if (!IsValidTemplate(remoteUrlTemplate)) {
             LOG_WARN("RemoteToml: remote.url_template must contain "
                      "{channel}, {component}, and {sha256}; remote fetch disabled");
             return {};
         }
-        return { remoteUrlTemplate };
+        return { { remoteUrlTemplate, 0 } };
     }
 
     static std::string ReadCache(const fs::path& cachePath)
@@ -130,27 +146,36 @@ namespace {
     };
 
     static DownloadResult Download(const Request& request, const std::string& sha256,
-                                   const std::vector<std::string>& urlTemplates)
+                                   const std::vector<SourceUrl>& urlTemplates)
     {
         DownloadResult result;
         for (size_t i = 0; i < urlTemplates.size(); ++i) {
-            result.lastUrl = ExpandTemplate(urlTemplates[i], request, sha256);
+            const auto& sourceUrl = urlTemplates[i];
+            result.lastUrl = ExpandTemplate(sourceUrl.urlTemplate, request, sha256);
             LOG_INFO("RemoteToml({}/{}): downloading {}",
                      request.channel, request.component, result.lastUrl);
             auto http = OSTPlatform::Http::Execute(L"GET", result.lastUrl.c_str(),
                                                     nullptr, 0, nullptr);
             result.status = http.status;
-            if (http.ok && http.status == 200 && !http.body.empty()) {
+            if (http.ok && http.status == 200 && IsUsableToml(http.body)) {
                 result.body = std::move(http.body);
                 break;
             }
-            if (http.ok && http.status == 404) {
-                LOG_WARN("RemoteToml({}/{}): mirror has no such file (HTTP 404): {}",
+            if (http.ok && http.status == 200) {
+                LOG_WARN("RemoteToml({}/{}): source returned invalid TOML: {}",
                          request.channel, request.component, result.lastUrl);
-                break; // All mirrors serve the same data.
             }
-            if (i + 1 < urlTemplates.size()) {
-                LOG_WARN("RemoteToml({}/{}): mirror failed ({} ok={} HTTP={}), falling back",
+            if (http.ok && http.status == 404) {
+                LOG_WARN("RemoteToml({}/{}): source has no such file (HTTP 404): {}",
+                         request.channel, request.component, result.lastUrl);
+                // Mirrors for this source serve the same content. A different
+                // source can still have this SHA (e.g. old Steam builds).
+                while (i + 1 < urlTemplates.size() &&
+                       urlTemplates[i + 1].source == sourceUrl.source) {
+                    ++i;
+                }
+            } else if (i + 1 < urlTemplates.size()) {
+                LOG_WARN("RemoteToml({}/{}): mirror failed ({} ok={} HTTP={}), trying next source URL",
                          request.channel, request.component, result.lastUrl, http.ok, http.status);
             }
         }
@@ -177,7 +202,7 @@ Result Fetch(const Request& request)
         "opensteamtool" / request.channel / request.component / (out.sha256 + ".toml");
     const std::string cachePathText = cachePath.string();
     // Resolve config on the caller thread, before launching detached work.
-    const std::vector<std::string> urlTemplates = BuildUrlTemplates();
+    const std::vector<SourceUrl> urlTemplates = BuildUrlTemplates();
 
     std::string cached = ReadCache(cachePath);
     if (IsUsableToml(cached)) {

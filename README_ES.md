@@ -190,17 +190,19 @@ El entorno de ejecución (runtime) en C++ proporciona dos funciones auxiliares d
 
 ### Compatibilidad con versiones de Steam
 
-OpenSteamTool ya no incluye firmas de patrones de bytes (byte-pattern signatures) dentro de la DLL. En su lugar, en cada inicio calcula el hash SHA-256 de `steamclient64.dll` y `steamui.dll` en el disco, y busca un archivo de patrones coincidente desde el rastreador ascendente en ['OpenSteam001/steam-monitor'](https://github.com/OpenSteam001/steam-monitor) (extension `pattern`).
+OpenSteamTool calcula en cada inicio el SHA-256 de `steamclient64.dll` y `steamui.dll`. KazeFork publica los metadatos verificados en [`futurelesswindchan/OpenSteamTool-KazeFork-metadata`](https://github.com/futurelesswindchan/OpenSteamTool-KazeFork-metadata), en las ramas `pattern` e `ipc`. Para versiones anteriores de Steam se mantiene el rastreador ascendente [`OpenSteam001/steam-monitor`](https://github.com/OpenSteam001/steam-monitor).
 
 Orden de búsqueda (en cada inicio):
 
 1. **Caché local** — `<Steam>\opensteamtool\<channel>\<component>\<sha256>.toml`. Si existe un TOML no vacío y válido para el SHA exacto de la DLL, se utiliza inmediatamente, sin esperar a la red.
-2. **GitHub raw** — `https://raw.githubusercontent.com/OpenSteam001/steam-monitor/pattern/...`. Con caché válida se consulta en segundo plano para actualizar el archivo para el próximo inicio; sin ella, la consulta es síncrona.
-3. **jsDelivr CDN** — alternativa si GitHub raw no está disponible (conexión rechazada, tiempo de espera o error 5xx).
+2. **Metadatos de KazeFork** — primero GitHub raw; si hay un error de conexión, tiempo de espera o 5xx, se intenta jsDelivr.
+3. **Rastreador ascendente** — para versiones antiguas de Steam ausentes del repositorio de KazeFork, primero GitHub raw y luego jsDelivr.
+
+Los espejos de una misma fuente sirven el mismo contenido: un HTTP 404 omite los demás espejos **de esa fuente** y permite probar la siguiente. Con caché válida, la consulta se hace en segundo plano; sin ella, la inicialización espera un archivo válido o a que fallen todas las fuentes.
 
 Una actualización remota sustituye la caché solo si el TOML recibido es válido, no está vacío y difiere de la caché. La sesión actual conserva las firmas cargadas al inicio; las correcciones surten efecto en el siguiente inicio. Sin caché válida, la inicialización espera a la descarga inicial.
 
-Una respuesta **HTTP 404** detiene la búsqueda de espejos porque sirven el mismo contenido. Si hay caché, se sigue utilizando. Sin ella aparece una ventana con el nombre de la DLL, su SHA-256, la ruta de caché y la URL de origen; solo se desactivan los hooks de esa DLL.
+Un **HTTP 404** indica que la fuente actual no tiene el archivo para ese SHA; se continúa con la siguiente fuente. Si ninguna tiene un archivo válido y no hay caché, aparece una ventana con el nombre de la DLL, SHA-256 y ruta de caché. Solo se desactivan los hooks de esa DLL.
 
 También se puede colocar manualmente un TOML denominado `<sha256>.toml` en la caché; se utilizará en el siguiente inicio si se puede analizar.
 
@@ -208,14 +210,14 @@ También se puede colocar manualmente un TOML denominado `<sha256>.toml` en la c
 
 #### Uso de un espejo (mirror) diferente
 
-Para la mayoría de los usuarios, la alternativa integrada de **GitHub -> jsDelivr** es suficiente. Si deseas utilizar un espejo privado o un servidor de intranet, configura una plantilla de URL completa. Un espejo personalizado reemplazará las fuentes remotas integradas; la alternativa de la caché local seguirá estando disponible.
+Las fuentes integradas de KazeFork y del proyecto original cubren la mayoría de los casos. Para usar un espejo privado o de intranet, configura una plantilla de URL completa. Una plantilla personalizada sustituye todas las fuentes remotas integradas; la caché local sigue teniendo prioridad.
 
-La plantilla debe incluir obligatoriamente `{channel}`, `{component}` y `{sha256}`. Los canales utilizados actualmente son `pattern` e `ipc`.
+La plantilla debe incluir `{channel}`, `{component}` y `{sha256}`. Los canales son `pattern` e `ipc`.
 
 ```toml
 [remote]
 url_template = "https://tu.servidor/{channel}/{component}/{sha256}.toml"
-# url_template = "https://fast.jsdelivr.net/gh/OpenSteam001/steam-monitor@{channel}/{component}/{sha256}.toml"
+# url_template = "https://raw.githubusercontent.com/futurelesswindchan/OpenSteamTool-KazeFork-metadata/{channel}/{component}/{sha256}.toml"
 ```
 
 ### Registro de depuración

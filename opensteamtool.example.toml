@@ -98,9 +98,10 @@ enabled = false
 # library = "cloud_redirect.dll"
 
 [remote]
-# Optional metadata mirror. Leave unset to use GitHub with jsDelivr fallback.
-# A custom mirror replaces the built-in remote sources and must include all
-# three placeholders: {channel}, {component}, and {sha256}.
+# Optional metadata mirror. Leave unset to use KazeFork GitHub + jsDelivr,
+# then the upstream tracker for older Steam builds. A custom mirror replaces
+# all built-in sources and must include {channel}, {component}, and {sha256}.
+# Cached metadata for the exact DLL SHA is loaded first on every launch.
 #
 # url_template = "https://your.server/{channel}/{component}/{sha256}.toml"
-# url_template = "https://fast.jsdelivr.net/gh/OpenSteam001/steam-monitor@{channel}/{component}/{sha256}.toml"
+# url_template = "https://raw.githubusercontent.com/futurelesswindchan/OpenSteamTool-KazeFork-metadata/{channel}/{component}/{sha256}.toml"
