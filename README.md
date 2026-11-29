@@ -201,17 +201,17 @@ OpenSteamTool no longer ships byte-pattern signatures inside the DLL. Instead, o
 
 Lookup order (every launch):
 
-1. **GitHub raw** — `https://raw.githubusercontent.com/OpenSteam001/steam-monitor/pattern/...`. Canonical source.
-2. **jsDelivr CDN** — automatic fallback if GitHub raw is unreachable (connection refused / timeout / 5xx). No configuration required. Useful in regions where `raw.githubusercontent.com` is blocked but jsDelivr is reachable (e.g. mainland China).
-3. **Local cache** — `<Steam>\opensteamtool\pattern\<subdir>\<sha256>.toml`. Used **only** when remote is unreachable. The cache is overwritten after every successful remote fetch.
+1. **Local cache** — `<Steam>\opensteamtool\<channel>\<component>\<sha256>.toml`. A nonempty, parseable TOML for the exact DLL SHA is used immediately; it does not wait for network access.
+2. **GitHub raw** — `https://raw.githubusercontent.com/OpenSteam001/steam-monitor/pattern/...`. With a cached file, checked in the background to refresh the cache for the next launch. Without a usable cache, checked synchronously.
+3. **jsDelivr CDN** — fallback if GitHub raw is unreachable (connection refused / timeout / 5xx).
 
-Remote is consulted on every launch so users automatically pick up upstream re-publications (e.g. the bot adding a new signature, or fixing an existing one) without having to clear any cache.
+Remote refreshes replace the cached file only if a nonempty, parseable TOML differs from it. A running Steam session keeps the signatures it loaded at startup; a corrected cache takes effect on the next launch. Without a usable cache, the initial download still blocks initialization until a matching file is fetched or all sources fail.
 
-If a step returns **HTTP 404** the mirror loop stops immediately — all mirrors serve the same content, so a 404 means the upstream bot has not yet published a TOML for this Steam build. The code then falls back to the local cache if one exists; otherwise a one-shot popup appears with the unmatched DLL name, its SHA-256, the expected cache path, and the upstream URL. Only the hooks tied to that DLL are disabled — the rest of OpenSteamTool keeps working.
+An **HTTP 404** stops the mirror loop immediately because the mirrors serve the same content. With a cached file, Steam continues using it. Without one, a one-shot popup shows the unmatched DLL name, its SHA-256, the expected cache path and upstream URL. Only hooks tied to that DLL are disabled.
 
-You can also drop a pattern TOML into the cache directory manually if you know the layout for a given build; the file name must be `<sha256>.toml`. The cache fallback will pick it up the next time remote is unreachable.
+You can drop a pattern TOML into the cache directory manually; name it `<sha256>.toml`. It will be used on the next launch if it parses successfully.
 
-> A short outbound HTTPS request is performed at every launch (one per DLL: `steamclient64.dll`, `steamui.dll`). The downloaded bodies are tiny (~10 KB each) and the work runs on a worker thread, so it never blocks Steam's loader.
+> When a valid cache exists, outbound HTTPS requests run in background threads and cannot delay signature loading. Without a valid cache, Steam initialization waits for the remote lookup.
 
 #### Using a different mirror
 

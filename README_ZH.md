@@ -202,17 +202,17 @@ OpenSteamTool 不再在 DLL 中内置字节模式签名。相反，每次启动�
 
 查找顺序（每次启动）：
 
-1. **GitHub raw** — `https://raw.githubusercontent.com/OpenSteam001/steam-monitor/pattern/...`。规范来源
-2. **jsDelivr CDN** — 如果 GitHub raw 无法访问（连接拒绝/超时/5xx）时自动回退。无需配置。在 `raw.githubusercontent.com` 被封锁但 jsDelivr 可访问的地区很有用（如中国大陆）
-3. **本地缓存** — `<Steam>\opensteamtool\pattern\<subdir>\<sha256>.toml`。仅当远程不可达时使用。每次成功远程获取后覆盖缓存
+1. **本地缓存** — `<Steam>\opensteamtool\<channel>\<component>\<sha256>.toml`。当前 DLL 的 SHA 对应文件非空且 TOML 可解析时立即使用，不等待网络。
+2. **GitHub raw** — `https://raw.githubusercontent.com/OpenSteam001/steam-monitor/pattern/...`。有缓存时在后台检查更新，更新后的缓存下次启动生效；无可用缓存时同步请求。
+3. **jsDelivr CDN** — GitHub raw 不可达（连接拒绝、超时、5xx）时回退。
 
-每次启动都会咨询远程，因此用户自动获取上游重新发布（例如机器人添加新签名或修复现有签名），无需清除任何缓存
+仅当远程返回非空、可解析且与缓存内容不同的 TOML 时才替换缓存。本次运行仍使用启动时加载的签名；修正后的签名下次启动才生效。没有可用缓存时，首次下载仍会等待远程请求完成。
 
-如果某步返回 **HTTP 404**，镜像循环立即停止——所有镜像提供相同内容，因此 404 意味着上游机器人尚未为此 Steam 版本发布 TOML。代码然后回退到本地缓存（如果存在）；否则出现一次性弹窗，显示不匹配的 DLL 名称、其 SHA-256、预期缓存路径和上游 URL。仅禁用与该 DLL 相关的钩子——OpenSteamTool 的其余部分继续工作
+遇到 **HTTP 404** 就停止镜像循环，因为镜像提供同一份内容。有缓存时继续使用缓存；没有缓存时显示一次性弹窗，包含 DLL 名、SHA-256、缓存路径和上游 URL，仅停用依赖该 DLL 的钩子。
 
-如果你知道给定版本的布局，也可以手动将模式 TOML 放入缓存目录；文件名必须为 `<sha256>.toml`。下次远程不可达时缓存回退会拾取它
+也可以手动把 `<sha256>.toml` 放进缓存目录；只要 TOML 可解析，下次启动就会使用。
 
-> 每次启动执行简短的出站 HTTPS 请求（每个 DLL 一个：`steamclient64.dll`、`steamui.dll`）。下载的内容很小（每个约 10 KB），工作在线程上运行，因此永远不会阻塞 Steam 加载器
+> 缓存有效时出站 HTTPS 请求在后台进行，不拖慢签名加载；没有有效缓存时，初始化仍需等待远程查找。
 
 #### 使用不同的镜像
 

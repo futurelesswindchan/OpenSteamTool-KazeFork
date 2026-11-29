@@ -194,17 +194,17 @@ OpenSteamTool ya no incluye firmas de patrones de bytes (byte-pattern signatures
 
 Orden de búsqueda (en cada inicio):
 
-1.**GitHub raw** — `https://raw.githubusercontent.com/OpenSteam001/steam-monitor/pattern/....` Fuente canónica.
-2.**jsDelivr CDN** — alternativa automática si GitHub raw no está disponible (conexión rechazada / tiempo de espera / error 5xx). No requiere configuración. Útil en regiones donde `raw.githubusercontent.com` está bloqueado pero jsDelivr es accesible (por ejemplo, China continental).
-3.**Caché local** — `<Steam>\opensteamtool\pattern\<subdir>\<sha256>.toml`. Se utiliza **únicamente** cuando el servidor remoto no está disponible. La caché se sobrescribe tras cada consulta remota exitosa.
+1. **Caché local** — `<Steam>\opensteamtool\<channel>\<component>\<sha256>.toml`. Si existe un TOML no vacío y válido para el SHA exacto de la DLL, se utiliza inmediatamente, sin esperar a la red.
+2. **GitHub raw** — `https://raw.githubusercontent.com/OpenSteam001/steam-monitor/pattern/...`. Con caché válida se consulta en segundo plano para actualizar el archivo para el próximo inicio; sin ella, la consulta es síncrona.
+3. **jsDelivr CDN** — alternativa si GitHub raw no está disponible (conexión rechazada, tiempo de espera o error 5xx).
 
-Se consulta al servidor remoto en cada inicio para que los usuarios obtengan automáticamente las nuevas publicaciones del proyecto principal (por ejemplo, si el bot añade una nueva firma o corrige una existente) sin tener que limpiar ninguna caché.
+Una actualización remota sustituye la caché solo si el TOML recibido es válido, no está vacío y difiere de la caché. La sesión actual conserva las firmas cargadas al inicio; las correcciones surten efecto en el siguiente inicio. Sin caché válida, la inicialización espera a la descarga inicial.
 
-Si un paso devuelve un error **HTTP 404**, el bucle de espejos (mirrors) se detiene inmediatamente —todos los espejos sirven el mismo contenido, por lo que un 404 significa que el bot ascendente aún no ha publicado un archivo TOML para esa compilación específica de Steam—. En ese caso, el código recurre a la caché local si existe; de lo contrario, aparecerá una ventana emergente por única vez mostrando el nombre de la DLL no emparejada, su SHA-256, la ruta de caché esperada y la URL de origen. Solo se desactivarán los ganchos (hooks) vinculados a esa DLL; el resto de OpenSteamTool seguirá funcionando.
+Una respuesta **HTTP 404** detiene la búsqueda de espejos porque sirven el mismo contenido. Si hay caché, se sigue utilizando. Sin ella aparece una ventana con el nombre de la DLL, su SHA-256, la ruta de caché y la URL de origen; solo se desactivan los hooks de esa DLL.
 
-También puedes colocar manualmente un archivo TOML de patrones en el directorio de la caché si conoces la estructura para una compilación determinada; el nombre del archivo debe ser `<sha256>.toml`. La caché de reserva lo detectará la próxima vez que el servidor remoto sea inaccesible.
+También se puede colocar manualmente un TOML denominado `<sha256>.toml` en la caché; se utilizará en el siguiente inicio si se puede analizar.
 
-> Se realiza una breve solicitud HTTPS saliente en cada inicio (una por cada DLL: `steamclient64.dll`, `steamui.dll`). Los cuerpos descargados son diminutos (~10 KB cada uno) y el proceso se ejecuta en un hilo secundario (worker thread), por lo que nunca bloquea el cargador de Steam.
+> Con una caché válida, las consultas HTTPS se realizan en segundo plano y no retrasan la carga de firmas. Sin caché válida, la búsqueda remota puede retrasar la inicialización.
 
 #### Uso de un espejo (mirror) diferente
 

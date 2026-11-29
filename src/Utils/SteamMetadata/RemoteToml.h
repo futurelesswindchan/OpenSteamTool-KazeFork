@@ -16,7 +16,8 @@ namespace RemoteToml {
         std::string sha256;
     };
 
-    // Fetch remote TOML first, then fall back to the exact local cache entry.
+    // Use the exact SHA cache immediately; refresh it in the background for the next launch.
+    // Without a usable cache, fetch synchronously so hooks can still be installed.
     Result Fetch(const Request& request);
 
 } // namespace RemoteToml
