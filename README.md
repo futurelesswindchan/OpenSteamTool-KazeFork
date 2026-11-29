@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/logo-animated.svg" width="180" alt="OpenSteamTool logo">
 
-  <h1>OpenSteamTool</h1>
+  <h1>OpenSteamTool-KazeFork</h1>
 
   <p>
     <strong>Open-Source Steam Unlock Tool</strong>
@@ -33,6 +33,37 @@
     </a>
   </p>
 </div>
+
+## 🌸 和风兔盒一起，继续维护这份小小的工具
+
+你好呀，欢迎来到 **OpenSteamTool-KazeFork**！这是风风为 [风兔盒（KAZEUSA）](https://github.com/futurelesswindchan/DLCtool0fwindchan) 用户维护的 OpenSteamTool 分支 awa。
+
+感谢 [OpenSteamTool 上游项目](https://github.com/OpenSteam001/OpenSteamTool) 与社区开发者提供的基础。咱们围绕风兔盒的使用场景，逐步维护 Steam 兼容修复与[签名元数据](https://github.com/futurelesswindchan/OpenSteamTool-KazeFork-metadata)。下方保留上游功能与开发参考；各项能力的实际验证范围请以本分支发布说明为准。
+
+👉 **[下载 kaze.1](https://github.com/futurelesswindchan/OpenSteamTool-KazeFork/releases/tag/kaze.1)** · **[中文使用与技术说明](README_ZH.md)** · **[风兔盒 v2.1.0](https://github.com/futurelesswindchan/DLCtool0fwindchan/releases/tag/v2.1.0)**
+
+### 📦 两个项目，怎样配合？
+
+- **风兔盒**：获取、管理与部署 Lua 清单和 manifest。v2.1.0 起会将包内 manifest 写入 Steam 的 `depotcache`，再部署 Lua。
+- **KazeFork**：负责 Steam 侧的兼容与加载；由用户手动安装、更新。
+- **元数据仓库**：提供与 Steam DLL SHA-256 对应的签名及 IPC 数据。有有效缓存时立即加载，远程刷新在后台进行，下次启动生效。
+
+### 🚀 开始使用
+
+完全退出 Steam，备份原有 DLL 后，从发布页下载 Release ZIP，将同一包内的 `dwmapi.dll`、`xinput1_4.dll`、`OpenSteamTool.dll` 一起放进 Steam 根目录。保留现有配置与缓存，再通过风兔盒管理 DLC；需要日志排查时使用 Debug 包。
+
+> [!NOTE]
+> `kaze.1` 实测环境为 Windows x64、Steam stable build `1794536281`。其他构建的兼容性需要匹配元数据与后续验证。DLC 包含在本体内时已验证可即时热重载；独立 Depot DLC 还需要对应版本的有效 manifest，可能需要重启 Steam。正式 ZIP 与风兔盒 v2.1.0 的独立 Depot 下载联调尚未补测，详见发布说明。
+
+### 💬 反馈与维护范围
+
+Steam 兼容与加载问题请到 [KazeFork Issues](https://github.com/futurelesswindchan/OpenSteamTool-KazeFork/issues)，附上版本、Steam BuildID、复现步骤和 Debug 日志。风兔盒的界面、清单获取与部署问题请到[风兔盒 Issues](https://github.com/futurelesswindchan/DLCtool0fwindchan/issues)。本分支围绕风兔盒用户维护，其余上游能力会按实际需求逐项评估。
+
+---
+
+## Upstream feature reference
+
+The following sections retain the upstream feature and development reference. For KazeFork support and tested compatibility, use the release notes and introduction above.
 
 ## Feature
 

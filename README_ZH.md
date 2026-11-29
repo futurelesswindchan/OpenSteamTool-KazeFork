@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/logo-animated.svg" width="180" alt="OpenSteamTool logo">
 
-  <h1>OpenSteamTool</h1>
+  <h1>OpenSteamTool-KazeFork</h1>
 
   <p>
     <strong>开源 Steam 解锁工具</strong>
@@ -33,6 +33,29 @@
     </a>
   </p>
 </div>
+
+## 🌸 欢迎来到 KazeFork
+
+你好呀！这是风风为 [风兔盒（KAZEUSA）](https://github.com/futurelesswindchan/DLCtool0fwindchan) 用户维护的 OpenSteamTool 分支。感谢[上游项目](https://github.com/OpenSteam001/OpenSteamTool)与社区贡献者，咱们会围绕风兔盒的使用场景，继续维护 Steam 兼容修复与[签名元数据](https://github.com/futurelesswindchan/OpenSteamTool-KazeFork-metadata) awa。
+
+👉 **[kaze.1 下载与更新说明](https://github.com/futurelesswindchan/OpenSteamTool-KazeFork/releases/tag/kaze.1)** · **[风兔盒 v2.1.0](https://github.com/futurelesswindchan/DLCtool0fwindchan/releases/tag/v2.1.0)**
+
+### 📦 配套关系与安装
+
+风兔盒管理并部署 Lua 和 manifest；KazeFork 负责 Steam 侧的兼容与加载，仍需用户手动安装和更新。风兔盒 v2.1.0 起会先写入 manifest，再部署 Lua。
+
+完全退出 Steam 并备份原有 DLL 后，从发布页下载 Release 包，将包内三个 DLL 一起复制到 Steam 根目录。保留现有配置、Lua 与签名缓存。需要排查日志时使用 Debug 包，具体步骤与验证范围见发布说明。
+
+> [!NOTE]
+> `kaze.1` 实测环境是 Windows x64、Steam stable build `1794536281`。Steam 更新后需要匹配新 DLL 的签名与 IPC 元数据。独立 Depot DLC 需要有效 manifest，可能要重启才显示；正式 ZIP 与风兔盒 v2.1.0 的独立 Depot 下载联调尚未补测。
+
+Steam 兼容或加载问题请到 [KazeFork Issues](https://github.com/futurelesswindchan/OpenSteamTool-KazeFork/issues)，风兔盒界面、清单获取与部署问题请到[风兔盒 Issues](https://github.com/futurelesswindchan/DLCtool0fwindchan/issues)。
+
+---
+
+## 上游功能参考
+
+以下保留上游功能与开发说明，方便查阅；不代表 KazeFork 已逐项验证，当前支持范围以本分支发布说明为准。
 
 ## 功能特性
 

@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/logo-animated.svg" width="180" alt="Logo de OpenSteamTool">
 
-  <h1>OpenSteamTool</h1>
+  <h1>OpenSteamTool-KazeFork</h1>
 
   <p>
     <strong>Herramienta de código abierto para desbloquear Steam</strong>
@@ -28,6 +28,18 @@
     </a>
   </p>
 </div>
+
+## 🌸 Acerca de KazeFork
+
+Rama de mantenimiento de [OpenSteamTool](https://github.com/OpenSteam001/OpenSteamTool) para usuarios de [KAZEUSA](https://github.com/futurelesswindchan/DLCtool0fwindchan). Gracias al proyecto original y a sus colaboradores por su trabajo.
+
+Descarga y alcance de las pruebas: [kaze.1](https://github.com/futurelesswindchan/OpenSteamTool-KazeFork/releases/tag/kaze.1). Se recomienda KAZEUSA v2.1.0 o posterior para desplegar los manifest locales; la instalación y actualización del inyector siguen siendo manuales.
+
+El entorno probado es Windows x64 con Steam stable `1794536281`. Las firmas e IPC se publican en el [repositorio de metadatos](https://github.com/futurelesswindchan/OpenSteamTool-KazeFork-metadata). Los DLC con Depot independiente requieren un manifest válido y pueden necesitar reiniciar Steam. La prueba conjunta de los ZIP oficiales y KAZEUSA v2.1.0 para descargar esos DLC está pendiente.
+
+Las secciones siguientes conservan la referencia del proyecto original; no todas sus funciones se han probado en KazeFork. Para problemas de compatibilidad, consulta [KazeFork Issues](https://github.com/futurelesswindchan/OpenSteamTool-KazeFork/issues).
+
+---
 
 ## Características
 
